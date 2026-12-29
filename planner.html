@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GWA Planner</title>
+  <link rel="stylesheet" href="planner.css">
+</head>
+<body>
+  <div id="app"></div>
+  <dialog id="confirm" closedby="any" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div><button class="button" value="" autofocus>Cancel</button><button class="button is-primary" id="confirm-yes" value="yes"></button></div>
+    </form>
+  </dialog>
+  <div id="status" role="status" aria-live="polite"></div>
+  <script src="engine.js"></script>
+  <script src="study-plans.js"></script>
+  <script src="planner.js"></script>
+</body>
+</html>

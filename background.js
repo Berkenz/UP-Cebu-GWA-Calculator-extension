@@ -65,3 +65,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   })();
   return true;
 });
+
+const openPlanner = () => chrome.tabs.create({ url: chrome.runtime.getURL('planner.html') });
+chrome.action.onClicked.addListener(openPlanner);
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.type === 'GWA_OPEN_PLANNER') openPlanner();
+});
