@@ -155,6 +155,55 @@ test('shows the score still needed on open parts for each grade', () => {
   assert.equal(E.neededScores(finished, E.DEFAULT_SCALE).find((n) => n.grade === 1.5).status, 'secured');
 });
 
+test('a score still to come keeps its share of the part open', () => {
+  const r = E.subjectGrade({ parts: [
+    { weight: '20', entries: [{ score: '1', total: '3' }, { score: '', total: '30' }] },
+    { weight: '30', entries: [{ score: '5', total: '6' }, { score: '', total: '' }] }, // no total yet, so taken as another 6
+    { weight: '50', entries: [{ score: '44', total: '58' }, { score: '', total: '50' }] },
+  ] });
+  assert.equal(r.current.toFixed(2), '69.60'); // where the scores so far stand
+  assert.equal(r.earned.toFixed(2), '33.48'); // 20 x 1/33 + 30 x 5/12 + 50 x 44/108
+  assert.equal(r.open.toFixed(2), '56.33'); // 20 x 30/33 + 30 x 6/12 + 50 x 50/108
+  assert.equal(r.highest.toFixed(2), '89.81');
+  assert.deepEqual(r.waiting, [{ part: 0, entry: 1, total: 30, size: 30 }, { part: 1, entry: 1, total: null, size: 6 }, { part: 2, entry: 1, total: 50, size: 50 }]);
+  const need = E.neededScores(r, E.DEFAULT_SCALE);
+  assert.equal(need.find((n) => n.status !== 'impossible').grade, 1.5);
+  assert.equal(need.find((n) => n.grade === 1.5).needed.toFixed(1), '96.8'); // (88 - 33.48) / 56.33
+});
+
+test('a score to come is one more equal share when a part averages percentages', () => {
+  const r = E.subjectGrade({ average: true, parts: [{ weight: '100', entries: [{ score: '5', total: '10' }, { score: '', total: '90' }] }] });
+  assert.deepEqual([r.earned, r.open, r.current], [25, 50, 50]);
+});
+
+test('a part with nothing in it is waited for as a whole, and mistyped rows are not waited for', () => {
+  const r = E.subjectGrade({ parts: [{ weight: '40', entries: [] }, { weight: '60', entries: [{ score: '9', total: '10' }, { score: 'abc', total: '10' }, { score: '', total: '0' }] }, { weight: '', entries: [{ score: '', total: '10' }] }] });
+  assert.deepEqual(r.waiting, [{ part: 0, entry: null, total: null, size: 100 }]);
+  assert.equal(r.open, 40);
+});
+
+test('suggested scores are still waited for, and typed ones count', () => {
+  const course = { parts: [{ weight: '100', entries: [{ score: '40', total: '50' }, { score: '30', total: '30', auto: true }, { score: '9', total: '20', auto: true, guess: true }] }] };
+  assert.equal(E.subjectGrade(course).open, 0);
+  const r = E.subjectGrade(E.received(course));
+  assert.equal(r.current, 80);
+  assert.deepEqual(r.waiting, [{ part: 0, entry: 1, total: 30, size: 30 }, { part: 0, entry: 2, total: null, size: 40 }]); // a guessed total is not a real one
+  assert.equal(course.parts[0].entries[1].score, '30'); // the course itself is untouched
+});
+
+test('the scores to aim for round up, never past the total, and always reach the grade', () => {
+  assert.equal(E.scoreFor(30, 96.793), 29.1);
+  assert.equal(E.scoreFor(10.25, 100), 10.25);
+  assert.equal(E.scoreFor(30, -5), 0);
+  const course = { parts: [{ weight: '60', entries: [{ score: '7', total: '9' }, { score: '', total: '' }, { score: '11', total: '16' }] }, { weight: '40', entries: [{ score: '', total: '35' }, { score: '', total: '' }] }] };
+  const r = E.subjectGrade(course);
+  for (const goal of E.neededScores(r, E.DEFAULT_SCALE).filter((n) => n.status === 'possible')) {
+    const parts = structuredClone(course.parts);
+    for (const w of r.waiting) Object.assign(parts[w.part].entries[w.entry], { score: String(E.scoreFor(w.size, goal.needed)), total: String(w.size) });
+    assert.ok(E.toUpGrade(E.subjectGrade({ parts }).current, E.DEFAULT_SCALE) <= goal.grade, `asked for ${goal.grade}`);
+  }
+});
+
 // ── Matching AMIS grades to a study plan ──
 
 const s = (code, unitCount = 3, extra = {}) => ({ code, title: '', units: unitCount, ...extra });

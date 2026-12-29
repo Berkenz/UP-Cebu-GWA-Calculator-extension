@@ -108,6 +108,15 @@ input:focus, select:focus-visible { outline: 0; background: var(--card); border-
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 .list-title { margin: 32px 0 12px; font-size: 18px; font-weight: 650; }
 
+/* ── Award levels ── one color per cutoff: 1.20 gold, 1.45 green, 1.75 blue. overlay.css has the same ones. */
+.honor-summa { --tier: #a35400; --tier-wash: #fdf1d6; }
+:is(.honor-magna, .honor-univ) { --tier: #047a4b; --tier-wash: #e2f3ec; }
+:is(.honor-laude, .honor-college) { --tier: #1f66b5; --tier-wash: #e8f1fc; }
+.score .honor-summa { --tier: #ffc04a; }
+.score .honor-magna { --tier: #52d694; }
+.score .honor-laude { --tier: #74a9ff; }
+.score .honor-none { --tier: var(--on-deep-2); }
+
 /* ── Score card ── */
 .score { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; scrollbar-width: none; padding: 24px; color: var(--on-deep); background: var(--deep); border-radius: 24px; box-shadow: 0 24px 48px -20px rgb(53 11 20 / .55); }
 .score :focus-visible { outline-color: var(--gold); }
@@ -115,19 +124,22 @@ input:focus, select:focus-visible { outline: 0; background: var(--card); border-
 .gauge svg { display: block; width: 100%; overflow: visible; }
 .gauge path { fill: none; stroke-linecap: round; }
 .gauge-track { stroke: rgb(255 255 255 / .1); stroke-width: 14; }
-.gauge-value { stroke: var(--gold); stroke-width: 14; }
+.gauge-value { stroke: var(--tier); stroke-width: 14; }
 .gauge .gauge-range { stroke: rgb(255 255 255 / .5); stroke-width: 3; }
 .gauge-cut { stroke: var(--deep); stroke-width: 2.5; }
 .gauge text { fill: var(--on-deep-2); font-size: 11.5px; text-anchor: middle; dominant-baseline: middle; font-variant-numeric: tabular-nums; }
+.gauge text[class] { fill: var(--tier); font-weight: 600; }
 .gauge g { transform-origin: 160px 166px; }
 .gauge-now circle { fill: #fff; stroke: var(--deep); stroke-width: 3; }
-.gauge-projected circle { fill: var(--gold); stroke: #fff; stroke-width: 3; }
+.gauge-projected circle { fill: var(--tier); stroke: #fff; stroke-width: 3; }
 .score-figure { position: absolute; inset: auto 0 6%; display: grid; justify-items: center; }
 .score-figure.is-flat { position: static; justify-items: start; }
+.score-pair { display: flex; gap: 32px; }
+.is-best { padding-left: 32px; border-left: 1px solid var(--deep-line); }
 .score-label { font-size: 13px; color: var(--on-deep-2); }
 .score-figure strong { font-size: 46px; line-height: 1.1; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .is-flat strong { font-size: 64px; }
-.score-honor { font-size: 14px; font-weight: 600; color: var(--gold); }
+.score-honor { font-size: 14px; font-weight: 600; color: var(--tier, var(--gold)); }
 .stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin-top: 18px; padding: 14px 0; border-block: 1px solid var(--deep-line); }
 .stats dt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--on-deep-2); }
 .stats dd { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -142,7 +154,8 @@ input:focus, select:focus-visible { outline: 0; background: var(--card); border-
 .score-note { font-size: 13px; color: var(--on-deep-2); }
 .score .goal { border-color: var(--deep-line); }
 .score :is(.goal-text, small, .goal-mark) { color: var(--on-deep-2); }
-.score .is-secured :is(.goal-mark, .goal-text) { color: var(--gold); }
+.score .goal:not(.is-impossible) :is(.goal-mark, .goal-name) { color: var(--tier); }
+.score .is-secured :is(.goal-mark, .goal-text) { color: var(--tier, var(--gold)); }
 .score .is-impossible .goal-name { color: var(--on-deep-2); }
 .score .pill { color: #fff; background: rgb(255 255 255 / .13); }
 .score .pill:hover { color: var(--deep); background: var(--gold); }
@@ -231,11 +244,12 @@ th, td { padding: 0 12px 0 0; text-align: left; }
 .term-name small { display: block; margin-top: 1px; font-size: 13.5px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
 .term-gwa { min-width: 84px; font-size: 22px; font-weight: 650; letter-spacing: -.03em; text-align: right; font-variant-numeric: tabular-nums; }
 .is-blank { color: var(--ink-2); font-weight: 500; }
-.award { display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 550; color: var(--green); white-space: nowrap; }
-.award svg { width: 16px; height: 16px; }
+.award { padding: 4px 11px; font-size: 13px; font-weight: 600; color: var(--tier); white-space: nowrap; background: var(--tier-wash); border-radius: 99px; }
 .term-body { padding: 0 28px 22px 40px; }
 
 .past-term { margin-bottom: 8px; }
+.year { margin: 24px 0 10px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); }
+.list-title + .past .year { margin-top: 0; }
 .past .term-head { min-height: 64px; }
 .past .term-name { font-size: 15px; }
 .past .term-name small { font-size: 13px; }
@@ -335,6 +349,8 @@ th, td { padding: 0 12px 0 0; text-align: left; }
 .course-bar .add-course input { width: 190px; height: 36px; padding: 0 40px 0 16px; font-size: 14px; border-radius: 99px; }
 .course-bar .add-course .icon-button { position: absolute; top: 2px; right: 4px; color: var(--brand); border-radius: 50%; opacity: 1; }
 .course-name { flex: 1; min-width: 0; }
+.plan-head:has(.combine-note) { flex-wrap: wrap; row-gap: 12px; }
+.plan-head .combine-note { flex: 0 0 100%; margin: 0; font-size: 13.5px; }
 .course-name input { width: 100%; height: 44px; margin-left: -10px; padding: 0 9px; font-size: 32px; font-weight: 680; letter-spacing: -.035em; background: none; }
 .course-name input:hover { background: var(--sunk-2); }
 
@@ -377,6 +393,7 @@ th, td { padding: 0 12px 0 0; text-align: left; }
 .entry::before { right: 12px; }
 .entry-score { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
 .entry-score input { width: 62px; height: 34px; font-size: 15px; font-weight: 550; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+.part .is-auto input:first-child:not(:focus) { color: var(--green); background: var(--green-wash); }
 .entry-score input::placeholder { font-size: 13.5px; font-weight: 400; }
 .entry-percent { font-size: 14px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -409,6 +426,10 @@ th, td { padding: 0 12px 0 0; text-align: left; }
 .need :is(th, td) { height: 34px; border-bottom: 1px solid var(--deep-line); }
 .need td { padding: 0; text-align: right; }
 .need td svg { width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; }
+.need td small { font-size: 13px; font-weight: 400; }
+.is-plan td { font-size: 16px; font-weight: 650; }
+.is-plan + .score-note { margin-top: 10px; }
+.need .pill { height: 26px; margin-left: 12px; padding: 0 12px; font-size: 12.5px; }
 .need .is-secured td { color: var(--gold); font-weight: 600; }
 .need .is-impossible { color: var(--on-deep-2); }
 .need .is-impossible th { font-weight: 400; }
@@ -450,9 +471,10 @@ th, td { padding: 0 12px 0 0; text-align: left; }
   .layout { padding: 8px 16px 48px; }
   .courses { grid-template-columns: minmax(0, 1fr); }
   .plan-head { flex-direction: column; align-items: stretch; }
+  .plan-head .combine-note { flex: none; }
   .next select { width: 100%; }
   .term-head { flex-wrap: wrap; gap: 0 10px; padding: 12px 16px 12px 12px; }
-  .term-head .award { order: 1; flex-basis: 100%; margin-left: 30px; }
+  .term-head .award { order: 1; margin: 6px 40% 0 30px; }
   .term-body { padding: 0 8px 18px 6px; }
   .subject { grid-template-columns: minmax(0, 1fr) 0 28px 62px 84px; column-gap: 2px; padding-left: 10px; }
   .row-actions .link.quiet { margin-left: 0; }

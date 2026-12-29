@@ -101,39 +101,64 @@ globalThis.GwaEngine = (() => {
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
 
-  function partPercent(part, average) {
-    const scored = part.entries
-      .map((e) => ({ score: num(e.score), total: num(e.total) }))
-      .filter((e) => e.score != null && e.total);
-    if (!scored.length) return null;
-    if (average) return scored.reduce((sum, e) => sum + (e.score / e.total) * 100, 0) / scored.length;
-    const sum = (key) => scored.reduce((n, e) => n + e[key], 0);
-    return (sum('score') / sum('total')) * 100;
+  /** `percent` is where the scored entries stand; `done` is the share of the part (0 to 1) they make up. */
+  function partStanding(part, average) {
+    const entries = part.entries.map((e, entry) => ({
+      entry, score: num(e.score), total: num(e.total), blank: !String(e.score ?? '').trim(), sized: !!String(e.total ?? '').trim(),
+    }));
+    const sum = (list, key) => list.reduce((n, e) => n + e[key], 0);
+    const scored = entries.filter((e) => e.score != null && e.total);
+    const blank = entries.filter((e) => e.blank && (e.total || !e.sized));
+    // A total not announced yet is taken to be the same size as the others in the part.
+    const known = [...scored, ...blank].filter((e) => e.total);
+    const usual = known.length ? Math.round((sum(known, 'total') / known.length) * 100) / 100 : 100;
+    const waiting = blank.map(({ entry, total }) => ({ entry, total, size: total || usual }));
+    if (!scored.length) return { percent: null, done: 0, waiting: waiting.length ? waiting : [{ entry: null, total: null, size: usual }] };
+    if (average) {
+      const percent = scored.reduce((sum, e) => sum + (e.score / e.total) * 100, 0) / scored.length;
+      return { percent, done: scored.length / (scored.length + waiting.length), waiting };
+    }
+    const have = sum(scored, 'total');
+    return { percent: (sum(scored, 'score') / have) * 100, done: have / (have + sum(waiting, 'size')), waiting };
   }
 
-  /** @param course {{ parts: { weight, entries: { score, total }[] }[], average?: boolean }} */
+  /**
+   * `current` is the grade so far, `highest` the percentage if everything in `waiting` were perfect.
+   * @param course {{ parts: { weight, entries: { score, total }[] }[], average?: boolean }}
+   */
   function subjectGrade(course) {
-    const parts = course.parts.map((p) => partPercent(p, course.average));
-    let weight = 0;
-    let graded = 0;
-    let points = 0;
-    course.parts.forEach((p, i) => {
+    const standings = course.parts.map((p) => partStanding(p, course.average));
+    const parts = standings.map((s) => s.percent);
+    const waiting = [];
+    let [weight, graded, points, earned, open] = [0, 0, 0, 0, 0];
+    course.parts.forEach((p, part) => {
       const w = num(p.weight) || 0;
+      const s = standings[part];
       weight += w;
-      if (parts[i] == null) return;
+      open += w * (1 - s.done);
+      if (w) waiting.push(...s.waiting.map((e) => ({ part, ...e })));
+      if (s.percent == null) return;
       graded += w;
-      points += w * parts[i];
+      points += w * s.percent;
+      earned += (w * s.done * s.percent) / 100;
     });
-    const earned = points / 100;
-    const open = weight - graded;
-    return { parts, weight, earned, open, current: graded ? points / graded : null, highest: earned + open };
+    return { parts, weight, earned, open, waiting, current: graded ? points / graded : null, highest: earned + open };
   }
+
+  /** The course without suggested scores (`auto`) or totals (`guess`): only what the student is sure of. */
+  function received(course) {
+    const entries = (list) => list.map((e) => (e.auto ? { ...e, score: '', total: e.guess ? '' : e.total } : e));
+    return { ...course, parts: course.parts.map((p) => ({ ...p, entries: entries(p.entries) })) };
+  }
+
+  /** `percent` of a total, rounded up to one decimal so that it is always enough. */
+  const scoreFor = (total, percent) => Math.min(total, Math.ceil((total * Math.max(0, percent)) / 10 - 1e-6) / 10 || 0);
 
   function toUpGrade(percent, scale) {
     return GRADES.find((g) => num(scale[g]) != null && percent + EPS >= num(scale[g])) || 5;
   }
 
-  /** For each passing grade: the average (in %) still needed on the parts with no scores yet. */
+  /** For each passing grade: the average (in %) still needed on everything in `waiting`. */
   function neededScores(result, scale) {
     return PASSING.filter((g) => num(scale[g]) != null).map((grade) => {
       const cutoff = num(scale[grade]);
@@ -322,7 +347,7 @@ globalThis.GwaEngine = (() => {
     amisProgram, matchPrograms, nextTermIndex, remainingPlan, removedFromPlan,
     PASSING, GRADES, HONORS, SCHOLARS, FULL_LOAD,
     courseKey, isNonAcademic, counts, gwa, latinHonors, scholar, outlook, autofill,
-    DEFAULT_SCALE, num, subjectGrade, toUpGrade, neededScores,
+    DEFAULT_SCALE, num, subjectGrade, received, scoreFor, toUpGrade, neededScores,
     termFromCode, parseTerm, termSortKey, termName, pastTerms, editTerm,
   };
 })();

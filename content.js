@@ -559,7 +559,7 @@ function chartHTML() {
   return `<div class="gwa-chart" style="--n:${terms.length}">
     <i class="gwa-band"></i>
     <svg viewBox="0 0 304 ${PLOT.height}" aria-hidden="true">
-      ${E.SCHOLARS.filter((s, i) => !i || y(s.max) - y(E.SCHOLARS[0].max) >= 12).map((s) => `<line x1="0" x2="${PLOT.width}" y1="${y(s.max)}" y2="${y(s.max)}"/><text x="304" y="${y(s.max)}">${s.max.toFixed(2)}</text>`).join('')}
+      ${E.SCHOLARS.filter((s, i) => !i || y(s.max) - y(E.SCHOLARS[0].max) >= 12).map((s) => `<line x1="0" x2="${PLOT.width}" y1="${y(s.max)}" y2="${y(s.max)}"/><text class="${s.cls}" x="304" y="${y(s.max)}">${s.max.toFixed(2)}</text>`).join('')}
       <path d="${line}" pathLength="1"/>
       ${points.map((t) => `<circle data-term="${esc(t.label)}" cx="${x(t.i)}" cy="${y(t.gwa)}" r="4" style="--i:${t.i}"/>`).join('')}
     </svg>
@@ -575,7 +575,7 @@ function termHTML(t) {
   const award = t.subjects.length && E.parseTerm(t.label).sem < 3 ? E.scholar(t.subjects) : {}; // no scholars in midyear
   // Sized for the longest term, so choosing another one never resizes the window.
   const rows = Math.max(...terms.map((x) => x.subjects.length));
-  return `<p class="${award.title ? 'gwa-award' : ''}">${esc(award.title || award.blocked || `${t.units} units`)}${t.edited ? '<em>Edited</em>' : ''}</p>
+  return `<p class="${award.title ? `gwa-award ${award.cls}` : ''}">${esc(award.title || award.blocked || `${t.units} units`)}${t.edited ? '<em>Edited</em>' : ''}</p>
     <ul style="--rows:${rows}">${t.subjects.map((s, i) => {
       const never = E.isNonAcademic(s.code);
       const about = never ? 'not part of the GWA' : s.title || '';
@@ -628,12 +628,14 @@ function render() {
   // Changing a subject redraws everything around its controls, so put focus and scroll back after.
   const focused = document.activeElement && body.contains(document.activeElement) && document.activeElement.id;
   const scroll = body.scrollTop;
+  const list = body.querySelector('#gwa-term ul');
+  const listScroll = list && list.scrollTop;
   const drawn = body.dataset.chart;
   if (drawn !== chart) {
     body.dataset.chart = chart;
     body.innerHTML = `<div class="gwa-total ${drawn ? '' : 'gwa-first'}">
         <div><p>Overall GWA</p><strong>${gwa ? gwa.toFixed(4) : '—'}</strong></div>
-        <p>${honor ? `On track for<b>${honor.title}</b>` : ''}${total.units} units</p></div>
+        <p>${honor ? `On track for<b class="${honor.cls}">${honor.title}</b>` : ''}${total.units} units</p></div>
       <div class="gwa-folding"><div>${chartHTML()}</div></div>
       <div class="gwa-divider"><button type="button" id="gwa-fold" data-do="chart"><span></span>${icon('M6 15l6-6 6 6')}</button></div>
       <div class="gwa-term-top"><span class="gwa-select"><select id="gwa-pick" aria-label="Semester">${terms.map((t) => `<option value="${esc(t.label)}">${esc(E.termName(t.label))}</option>`).join('')}</select>${icon('M7 10l5 5 5-5')}</span>
@@ -644,6 +646,7 @@ function render() {
   }
   showTerm();
   body.scrollTop = scroll;
+  if (listScroll) body.querySelector('#gwa-term ul').scrollTop = listScroll;
   const again = focused && document.getElementById(focused);
   if (again) again.focus({ preventScroll: true });
   keepInView();

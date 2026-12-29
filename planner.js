@@ -152,7 +152,7 @@ function goals(list, done, units, act) {
   const top = all.findIndex((x) => x.o.status === 'secured');
   return h`<ul class="goals">${(top < 0 ? all : all.slice(0, top + 1)).map(({ g, o }) => {
     const { status } = o;
-    return h`<li class="goal is-${status}">
+    return h`<li class="goal is-${status} ${g.cls}">
       <span class="goal-mark">${icon({ secured: 'check', impossible: 'close', possible: 'circle' }[status])}</span>
       <span class="goal-name">${g.title} <small>${g.max.toFixed(2)}</small></span>
       <span class="goal-text">${outlookText(o, units, g.max)}</span>
@@ -176,7 +176,8 @@ function gauge(done, units, now, projected) {
   };
   const outer = 'M32 166A128 128 0 0 1 288 166';
   const mark = (g, name) => g && h`<g class="gauge-${name}" data-tween="transform" data-key="mark-${name}" style="transform:rotate(${deg(g)}deg)"><circle cx="32" cy="166" r="8"/></g>`;
-  return h`<div class="gauge">
+  const honor = E.latinHonors(shown || 0);
+  return h`<div class="gauge ${honor ? honor.cls : 'honor-none'}">
     <svg viewBox="0 0 320 190" role="img" aria-label="${hasRange ? `Possible final GWA from ${fixed(o.best)} to ${fixed(o.worst)}.` : 'No units yet.'} Cutoffs: summa 1.20, magna 1.45, cum laude 1.75.">
       <path class="gauge-track" d="${outer}" pathLength="180"/>
       ${shown && h`<path class="gauge-value" d="${outer}" pathLength="180" data-tween="strokeDasharray" data-key="value" style="stroke-dasharray:${deg(shown)}px 999px"/>`}
@@ -185,7 +186,7 @@ function gauge(done, units, now, projected) {
         const [x1, y1] = at(g.max, 119);
         const [x2, y2] = at(g.max, 137);
         const [x, y] = at(g.max, 149);
-        return h`<line class="gauge-cut" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text x="${x}" y="${y}">${g.max.toFixed(2)}</text>`;
+        return h`<line class="gauge-cut" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text class="${g.cls}" x="${x}" y="${y}">${g.max.toFixed(2)}</text>`;
       })}
       ${projected && mark(now, 'now')}${mark(shown, projected ? 'projected' : 'now')}
       <text x="32" y="187">${end.toFixed(2)}</text><text x="288" y="187">1.00</text>
@@ -210,7 +211,7 @@ function scoreCard() {
       <div class="score-figure">
         <span class="score-label">${projected ? 'Projected GWA' : 'GWA now'}</span>
         <strong data-count="${shown || ''}" data-key="gwa">${fixed(shown)}</strong>
-        <span class="score-honor">${!shown ? 'Waiting for your grades' : honor ? honor.title : 'Below Latin honors'}</span>
+        <span class="score-honor ${honor ? honor.cls : 'honor-none'}">${!shown ? 'Waiting for your grades' : honor ? honor.title : 'Below Latin honors'}</span>
       </div>
     </div>
     <dl class="stats">
@@ -305,7 +306,7 @@ const courseFor = (code) => state.courses.find((x) => x.name && E.courseKey(x.na
 /** Opens a planned subject under Subject grades, with its percentage once there are scores. */
 function breakdownLink(s, t, i) {
   const course = courseFor(s.code);
-  const percent = course ? E.subjectGrade(course).current : null;
+  const percent = course ? E.subjectGrade(E.received(course)).current : null;
   return h`<button type="button" class="breakdown ${course ? 'is-started' : ''}" id="bd-${s.id}" data-act="breakdown" data-t="${t}" data-i="${i}" aria-label="Grade breakdown for ${s.code}">Breakdown${percent != null && ` ${+percent.toFixed(1)}%`}${icon('chevron')}</button>`;
 }
 
@@ -328,7 +329,7 @@ function termHead({ id, act, t, open, name, about, award, gwa, key }) {
   return h`<h3><button type="button" class="term-head" id="${id}" data-act="${act}" data-t="${t}" aria-expanded="${open ? 'true' : 'false'}">
     ${icon('chevron')}
     <span class="term-name">${name}<small>${about}</small></span>
-    ${award && h`<span class="award">${icon('check')}${award}</span>`}
+    ${award && award.title && h`<span class="award ${award.cls}">${award.title}</span>`}
     <span class="term-gwa ${gwa ? '' : 'is-blank'}" data-count="${gwa || ''}" data-key="${key}">${fixed(gwa)}</span>
   </button></h3>`;
 }
@@ -338,7 +339,7 @@ function termView(term, t) {
   const result = E.gwa(list);
   const blank = openUnits(list);
   const left = list.filter((s) => E.counts(s) && !s.grade).length;
-  const award = result.gwa && !blank && term.sem < 3 && E.scholar(list, term.prescribed).title; // no scholars in midyear
+  const award = result.gwa && !blank && term.sem < 3 && E.scholar(list, term.prescribed); // no scholars in midyear
   const gone = term.open ? removedSubjects(term) : [];
   return h`<section class="card term ${term.open ? 'is-open' : ''}" data-flip="t-${term.id}">
     ${termHead({
@@ -368,7 +369,7 @@ function pastView(term, t) {
   return h`<div class="card past-term ${open ? 'is-open' : ''}" data-flip="past-${term.label}">
     ${termHead({
       id: 'past-' + t, act: 'toggle-past', t, open, name: E.termName(term.label), gwa, key: 'gwa-' + term.label,
-      award: E.parseTerm(term.label).sem < 3 && E.scholar(term.subjects).title, // no scholars in midyear
+      award: E.parseTerm(term.label).sem < 3 && E.scholar(term.subjects), // no scholars in midyear
       about: `${plural(term.subjects.length, 'subject')}, ${plural(units, 'unit')}${term.edited ? ', edited by you' : ''}`,
     })}
     ${open && h`<div class="term-body past-editor" data-flip="pb-${term.label}">
@@ -382,8 +383,13 @@ function pastView(term, t) {
   </div>`;
 }
 
+/** School years with grades, in order. Counting these instead of the calendar skips a year on leave. */
+const schoolYears = () => [...new Set(history.map((t) => E.parseTerm(t.label).year))];
+
 const historyView = () => history.length > 0 && h`<h2 class="list-title">Finished semesters <small>Open one to edit it</small></h2>
-  <section class="past">${history.map(pastView)}</section>`;
+  ${schoolYears().map((y, n) => h`<section class="past">
+    <h3 class="year">${y === 9999 ? 'Other' : `${ORDINAL[n + 1] || `${n + 1}th`} Year`}</h3>
+    ${history.map((t, i) => E.parseTerm(t.label).year === y && pastView(t, i))}</section>`)}`;
 
 function nextTerms() {
   const done = history.map((t) => E.parseTerm(t.label)).filter((t) => t.sem < 4 && t.year < 9999);
@@ -458,22 +464,24 @@ function entryName(part, k) {
   return !one ? `Score ${k + 1}` : one === part.name.trim() && part.entries.length === 1 ? one : `${one} ${k + 1}`;
 }
 
-function entryView(e, p, i, k, at) {
+function entryView(e, p, i, k, at, waiting) {
   const [score, total] = [E.num(e.score), E.num(e.total)];
   const name = e.label || entryName(p, k);
   return h`<li class="entry" data-flip="e-${e.id}">
     <input id="el-${e.id}" class="entry-label" value="${e.label}" data-bind="${at}.label" aria-label="Label" placeholder="${entryName(p, k)}">
     <button type="button" class="icon-button" id="er-${e.id}" data-act="remove-entry" data-i="${i}" data-k="${k}" aria-label="Remove ${name}" title="Remove">${icon('close')}</button>
-    <span class="entry-score"><input id="es-${e.id}" inputmode="decimal" value="${e.score}" data-bind="${at}.score" aria-label="Score" placeholder="Score">
+    <span class="entry-score ${e.auto ? 'is-auto' : ''}"><input id="es-${e.id}" inputmode="decimal" value="${e.score}" data-bind="${at}.score" aria-label="Score" placeholder="Score">
       <span aria-hidden="true">/</span>
       <input id="et-${e.id}" inputmode="decimal" value="${e.total}" data-bind="${at}.total" aria-label="Total" placeholder="Total"></span>
-    <span class="entry-percent">${score != null && total ? `${+((score / total) * 100).toFixed(1)}%` : ''}</span>
+    <span class="entry-percent">${score != null && total ? `${+((score / total) * 100).toFixed(1)}%` : waiting ? 'Waiting' : ''}</span>
   </li>`;
 }
 
-function partView(p, c, i, percent) {
+function partView(p, c, i, r) {
   const at = `courses.${c}.parts.${i}`;
   const name = p.name || 'this part';
+  const percent = r.parts[i];
+  const waiting = (k) => r.current != null && r.waiting.some((w) => w.part === i && w.entry === k);
   return h`<section class="card part" data-flip="part-${p.id}">
     <div class="part-head">
       <input id="pn-${p.id}" class="part-name" value="${p.name}" data-bind="${at}.name" aria-label="Part name" placeholder="Part, e.g. Long exams">
@@ -481,7 +489,7 @@ function partView(p, c, i, percent) {
       <button type="button" class="icon-button" id="pr-${p.id}" data-act="remove-part" data-i="${i}" aria-label="Remove ${name}" title="Remove part">${icon('close')}</button>
       <span class="part-percent ${percent == null ? 'is-blank' : ''}">${percent == null ? '—' : fixed(percent, 2) + '%'}</span>
     </div>
-    <ul class="entries">${p.entries.map((e, k) => entryView(e, p, i, k, `${at}.entries.${k}`))}</ul>
+    <ul class="entries">${p.entries.map((e, k) => entryView(e, p, i, k, `${at}.entries.${k}`, waiting(k)))}</ul>
     <div class="row-actions"><button type="button" class="link" id="ea-${p.id}" data-act="add-entry" data-i="${i}">${icon('plus')}Add score</button></div>
   </section>`;
 }
@@ -519,16 +527,38 @@ function cutoffsView(course, c, grade) {
   </details>`;
 }
 
+/** Rounded up to one decimal, so meeting the number shown is always enough. */
+const upTo = (n) => Math.ceil(n * 10 - 1e-6) / 10;
+
+/** The score to aim for on everything still to come, to end up with `goal.grade`. */
+function planTo(goal, course, r) {
+  const rows = r.waiting.map(({ part, entry, total }) => {
+    const p = course.parts[part];
+    const name = entry == null ? p.name || 'Unnamed part' : p.entries[entry].label || entryName(p, entry);
+    return h`<tr><th scope="row">${name}</th><td>${total ? h`${E.scoreFor(total, goal.needed)} <small>/ ${total}</small>` : `${upTo(goal.needed).toFixed(1)}%`}</td></tr>`;
+  });
+  const guessed = r.waiting.some((w) => w.entry != null && !w.total && r.parts[w.part] != null);
+  return h`<h2>To get a ${goal.grade.toFixed(2)}, score at least</h2>
+    <table class="need is-plan"><tbody>${rows}</tbody></table>
+    ${guessed && h`<p class="score-note">A score with no total yet is counted as the same size as the others in its part.</p>`}`;
+}
+
 function courseScore(course) {
-  const r = E.subjectGrade(course);
+  const r = E.subjectGrade(E.received(course));
+  const auto = course.parts.some((p) => p.entries.some((e) => e.auto));
+  const all = auto && E.subjectGrade(course);
   const grade = r.current == null ? null : E.toUpGrade(r.current, course.scale);
   const match = state.terms.flatMap((t) => t.subjects).find((s) => course.name && E.courseKey(s.code) === E.courseKey(course.name));
   const lost = Math.max(0, r.weight - r.open - r.earned);
   const share = (n, key, label) => h`<span class="share-${key}" data-tween="flexGrow" data-key="share-${key}-${course.id}" style="flex-grow:${n.toFixed(3)}" title="${label} ${n.toFixed(2)}%"></span>`;
   const off = r.weight > 0 && r.weight !== 100;
+  const grades = E.neededScores(r, course.scale);
+  const best = r.open > 0 && !off ? E.toUpGrade(r.highest, course.scale) : null;
+  const goal = !auto && grades.find((n) => n.grade === best);
+  const right = all && all.current != null ? ['With these scores', E.toUpGrade(all.current, course.scale), all.current] : best && ['Best possible', best, r.highest];
   const step = (done, name, text, warn) => h`<li class="goal ${done ? 'is-secured' : ''} ${warn ? 'is-warning' : ''}"><span class="goal-mark">${icon(done ? 'check' : 'circle')}</span>
     <span class="goal-name">${name}</span><span class="goal-text">${text}</span></li>`;
-  if (r.current == null) {
+  if (r.current == null && !auto) {
     return h`<aside class="score" aria-label="Result">
       <div class="score-start"><span class="score-label">Grade so far</span><h2>Two steps to see your grade</h2></div>
       <ul class="goals">
@@ -539,11 +569,16 @@ function courseScore(course) {
     </aside>`;
   }
   return h`<aside class="score" aria-label="Result">
-    <div class="score-figure is-flat">
+    <div class="score-pair"><div class="score-figure is-flat">
       <span class="score-label">${r.open ? 'Grade so far' : 'Final grade'}</span>
-      <strong>${grade.toFixed(2)}</strong>
-      <span class="score-honor">${fixed(r.current, 2)}%</span>
+      <strong>${grade ? grade.toFixed(2) : '—'}</strong>
+      <span class="score-honor">${grade ? `${fixed(r.current, 2)}%` : 'No scores yet'}</span>
     </div>
+    ${right && h`<div class="score-figure is-flat is-best">
+      <span class="score-label">${right[0]}</span>
+      <strong>${right[1].toFixed(2)}</strong>
+      <span class="score-honor">${fixed(right[2], 2)}%</span>
+    </div>`}</div>
     ${r.weight > 0 && h`<div class="shares" role="img" aria-label="Of the whole grade: ${r.earned.toFixed(2)}% earned, ${lost.toFixed(2)}% lost, ${r.open.toFixed(2)}% still open.">
       ${share(r.earned, 'earned', 'Earned')}${share(lost, 'lost', 'Lost')}${share(r.open, 'open', 'Open')}</div>
     <dl class="stats">
@@ -554,11 +589,14 @@ function courseScore(course) {
     ${off && h`<p class="score-hint is-warning">${icon('warn')}Weights add up to ${+r.weight.toFixed(2)}%, so this can still change. ${weightGap(r.weight)}.</p>`}
     ${match && grade && h`<button type="button" class="pill is-wide" id="use-grade" data-act="use-grade" data-grade="${grade}">Use ${grade.toFixed(2)} for ${match.code} in the planner</button>`}
     ${noticeFor('course')}
-    <h2>${r.open ? 'What you still need' : 'Where you landed'}</h2>
-      ${r.open > 0 && h`<p class="score-note">Average on the parts with no scores yet. A part with any score is treated as it stands now.</p>`}
-      <table class="need"><tbody>${E.neededScores(r, course.scale).map((n) => h`<tr class="is-${n.status}">
+    ${goal && (goal.status === 'secured' ? h`<p class="score-hint">${icon('check')}You keep the ${best.toFixed(2)} whatever you get on the rest.</p>` : planTo(goal, course, r))}
+    <h2>${r.open ? 'What each grade needs' : 'Where you landed'}</h2>
+      ${r.open > 0 && h`<p class="score-note">${off ? 'Your average across everything you are still waiting for.' : 'Your average across everything you are still waiting for. Fill puts those scores in the blanks.'}</p>`}
+      <table class="need"><tbody>${grades.map((n) => h`<tr class="is-${n.status}">
         <th scope="row">${n.grade.toFixed(2)}</th>
-        <td>${n.status === 'secured' ? h`${icon('check')}Secured` : n.status === 'impossible' ? 'Out of reach' : `${(Math.ceil(n.needed * 10 - 1e-6) / 10).toFixed(1)}%`}</td></tr>`)}</tbody></table>
+        <td>${n.status === 'secured' ? h`${icon('check')}Secured` : n.status === 'impossible' ? 'Out of reach' : h`${upTo(n.needed).toFixed(1)}%${!off && h`<button type="button" class="pill" id="fs-${n.grade}" data-act="fill-scores" data-grade="${n.grade}" aria-label="Fill the scores for a ${n.grade.toFixed(2)}">Fill</button>`}`}</td></tr>`)}</tbody></table>
+    ${noticeFor('scores')}
+    ${auto && h`<button type="button" class="link" id="clear-scores" data-act="clear-scores">Clear suggested scores</button>`}
   </aside>`;
 }
 
@@ -581,19 +619,22 @@ function coursesView() {
       ${open.length > 0 && h`<div class="chips"><span>From your plan</span>${open.slice(0, 8).map((s) => h`<button type="button" class="chip" data-act="start-course" data-name="${s.code}">${s.code}</button>`)}</div>`}
     </main>`;
   }
-  const r = E.subjectGrade(course);
+  const r = E.subjectGrade(E.received(course));
   const same = state.terms.flatMap((t) => t.subjects).find((x) => course.name && E.courseKey(x.code) === E.courseKey(course.name));
   return h`<div class="layout"><main>
       <div class="course-bar" data-flip="course-bar"><nav class="chips" aria-label="Subjects">${state.courses.map((x) => h`<button type="button" class="chip" id="ct-${x.id}" data-act="open-course" data-id="${x.id}" aria-current="${x.id === state.courseId ? 'true' : 'false'}">${x.name || 'Untitled'}</button>`)}</nav>${add}</div>
       <header class="plan-head" data-flip="course-head">
         <div class="course-name"><input id="cn-${course.id}" value="${course.name}" data-bind="courses.${c}.name" aria-label="Subject name" placeholder="Subject name">
           ${same && same.title && h`<p>${same.title}</p>`}</div>
-        <label class="next">Combine scores by <select id="avg-${course.id}" data-act-change="average">
+        <label class="next">Combine scores by <select id="avg-${course.id}" data-act-change="average" aria-describedby="avg-note">
           <option value="" ${!course.average && 'selected'}>Adding up all points</option>
           <option value="1" ${course.average && 'selected'}>Averaging percentages</option></select></label>
+        <p class="combine-note" id="avg-note">${course.average
+          ? 'Every score counts the same, whatever its total. For example, 5/10 and 40/40 are 50% and 100%, so the part is 75%.'
+          : 'Scores with bigger totals count more. For example, 5/10 and 40/40 add up to 45/50, so the part is 90%.'}</p>
       </header>
       ${splitView(course, r)}
-      ${course.parts.map((p, i) => partView(p, c, i, r.parts[i]))}
+      ${course.parts.map((p, i) => partView(p, c, i, r))}
       <div class="row-actions">
         <button type="button" class="link" id="add-part" data-act="add-part">${icon('plus')}Add part</button>
         <button type="button" class="link quiet" id="remove-course" data-act="remove-course">Delete ${course.name || 'subject'}</button>
@@ -608,7 +649,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 const each = (selector, fn) => document.querySelectorAll(selector).forEach(fn);
 const counts = new Map(); // number currently shown, by data-key
-let filled = []; // subjects the last Fill changed
+let filled = []; // subjects or scores the last Fill changed
 
 function snapshot() {
   const shot = { flip: new Map(), tween: new Map() };
@@ -652,7 +693,7 @@ function animate(before, moved) {
     });
   }
   filled.forEach((id, i) => {
-    const el = document.getElementById('g-' + id);
+    const el = document.getElementById('g-' + id) || document.getElementById('es-' + id);
     if (el) el.animate({ opacity: [0, 1], transform: ['scale(.86)', 'none'] }, { duration: 280, delay: Math.min(i, 14) * 25, easing: EASE, fill: 'backwards' });
   });
 }
@@ -708,6 +749,8 @@ function commit(moved) {
 }
 
 // ── Actions ──
+/** The student typed this score, so Fill leaves it alone. */
+const sureOf = (e) => { delete e.auto; delete e.guess; };
 const currentCourse = () => state.courses.find((x) => x.id === state.courseId);
 const focusOn = (id) => { const el = document.getElementById(id); if (el) el.focus(); };
 /** Asks in a modal. Resolves to true only when the student presses `yes`. */
@@ -828,6 +871,23 @@ const actions = {
     parts.splice(d.i, 1);
   },
   'add-entry': (d) => { const e = newEntry(); currentCourse().parts[d.i].entries.push(e); return 'es-' + e.id; },
+  'fill-scores': (d) => {
+    const course = currentCourse();
+    const r = E.subjectGrade(E.received(course));
+    const { needed } = E.neededScores(r, course.scale).find((n) => n.grade === +d.grade);
+    filled = r.waiting.map(({ part, entry, total, size }) => {
+      const { entries } = course.parts[part];
+      const e = entry == null ? entries[entries.push(newEntry()) - 1] : entries[entry];
+      Object.assign(e, { score: String(E.scoreFor(size, needed)), total: total ? e.total : String(size), auto: true, guess: !total });
+      return e.id;
+    });
+    say('scores', `${plural(filled.length, 'score')} filled in for a ${(+d.grade).toFixed(2)}.`);
+  },
+  'clear-scores': () => currentCourse().parts.forEach((p) => p.entries.forEach((e) => {
+    if (!e.auto) return;
+    Object.assign(e, { score: '', total: e.guess ? '' : e.total });
+    sureOf(e);
+  })),
   'remove-entry': (d) => { currentCourse().parts[d.i].entries.splice(d.k, 1); },
   'remove-course': async () => {
     const course = currentCourse();
@@ -907,6 +967,8 @@ function onInput(e) {
   }
   const at = keys.reduce((o, k) => o[k], state);
   at[last.replace('_', '.')] = value;
+  if (last === 'score') sureOf(at);
+  if (last === 'total') delete at.guess;
   if (path.startsWith('terms.') && path.includes('.subjects.')) state.terms[keys[1]].edited = true;
   // A renamed subject is a real one now, no longer the plan's elective slot or PE.
   if (last === 'code') Object.assign(at, { placeholder: false, nonAcademic: false });
