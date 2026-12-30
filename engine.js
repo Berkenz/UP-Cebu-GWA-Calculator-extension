@@ -123,6 +123,7 @@ globalThis.GwaEngine = (() => {
   }
 
   /**
+   * `parts` is where each part stands and `done` how much of it is scored (0 to 1).
    * `current` is the grade so far, `highest` the percentage if everything in `waiting` were perfect.
    * @param course {{ parts: { weight, entries: { score, total }[] }[], average?: boolean }}
    */
@@ -142,7 +143,7 @@ globalThis.GwaEngine = (() => {
       points += w * s.percent;
       earned += (w * s.done * s.percent) / 100;
     });
-    return { parts, weight, earned, open, waiting, current: graded ? points / graded : null, highest: earned + open };
+    return { parts, done: standings.map((s) => s.done), weight, earned, open, waiting, current: graded ? points / graded : null, highest: earned + open };
   }
 
   /** The course without suggested scores (`auto`) or totals (`guess`): only what the student is sure of. */

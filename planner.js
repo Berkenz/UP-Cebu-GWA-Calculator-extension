@@ -6,7 +6,7 @@ const STORE_KEY = 'gwaPlanner';
 const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
 // `own`: the student builds the semesters by hand instead of following the study plan
-let state = { tab: 'plan', programId: '', own: false, startIndex: 0, target: '', manual: { gwa: '', units: '' }, terms: [], basis: '', courses: [], courseId: '' };
+let state = { tab: 'plan', programId: '', own: false, startIndex: 0, target: '', manual: { gwa: '', units: '' }, terms: [], basis: '', courses: [], courseId: '', columns: false };
 let stored = {}; // what the AMIS window saved, plus the student's edits to it
 let history = []; // finished terms in order, from `E.pastTerms`
 const ME = crypto.randomUUID(); // tells this page's own saves apart from other tabs'
@@ -130,6 +130,9 @@ const ICONS = {
   circle: 'M12 5a7 7 0 100 14 7 7 0 000-14z',
   plus: 'M12 5v14M5 12h14',
   chevron: 'M9 6l6 6-6 6',
+  list: 'M5 7h14M5 12h14M5 17h14',
+  columns: 'M6 5v14M12 5v14M18 5v14',
+  trash: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   out: 'M8 16L17 7M9 7h8v8',
@@ -456,7 +459,7 @@ function planView() {
 // ── Views: subject grades ──
 const newPart = (name = '') => ({ id: uid(), name, weight: '', entries: [newEntry()] });
 const newEntry = () => ({ id: uid(), label: '', score: '', total: '' });
-const newCourse = (name) => ({ id: uid(), name, average: false, scale: { ...E.DEFAULT_SCALE }, parts: ['Quizzes', 'Project', 'Final exam'].map(newPart) });
+const newCourse = (name) => ({ id: uid(), name, average: true, scale: { ...E.DEFAULT_SCALE }, parts: ['Quizzes', 'Project', 'Final exam'].map(newPart) });
 
 /** "Quizzes" → "Quiz 2", but a lone "Final exam" stays as it is. */
 function entryName(part, k) {
@@ -500,15 +503,18 @@ function weightGap(weight) {
   return gap > 0 ? `${gap}% left to assign` : gap < 0 ? `${-gap}% too much` : '';
 }
 
-/** Each part as wide as its weight, filled by how well it is going. */
+/** Each part as wide as its weight, filled by how well it is going. Suggested scores add their share in green. */
 function splitView(course, r) {
   const gap = weightGap(r.weight);
+  const all = E.subjectGrade(course);
+  const bar = (percent) => `transform:scaleX(${Math.min(1, (percent || 0) / 100).toFixed(4)})`;
   return h`<section class="card split" data-flip="split">
     <div class="split-head"><h3>Grade breakdown</h3><span class="${gap ? (r.weight > 100 ? 'is-over' : '') : 'is-done'}">${gap ? gap : h`${icon('check')}Adds up to 100%`}</span></div>
     <ul>${course.parts.map((p, i) => {
       const w = E.num(p.weight);
+      const auto = p.entries.some((e) => e.auto);
       return w > 0 && h`<li data-tween="flexGrow" data-key="split-${p.id}" style="flex-grow:${w}" title="${p.name || 'Unnamed part'}, ${w}%">
-        <span class="split-bar"><i data-tween="transform" data-key="m-${p.id}" style="transform:scaleX(${Math.min(1, (r.parts[i] || 0) / 100).toFixed(4)})"></i></span>
+        <span class="split-bar"><i class="is-suggested" data-tween="transform" data-key="ms-${p.id}" style="${bar(auto && all.parts[i])}"></i><i data-tween="transform" data-key="m-${p.id}" style="${bar(auto ? (r.parts[i] * r.done[i]) / all.done[i] : r.parts[i])}"></i></span>
         <b>${p.name || 'Unnamed part'}</b><small>${w}%</small></li>`;
     })}${r.weight < 100 && h`<li class="is-left" data-tween="flexGrow" data-key="split-left-${course.id}" style="flex-grow:${100 - r.weight}"><span class="split-bar"></span></li>`}</ul>
     ${!r.weight && h`<p>Type how much each part below counts. Your syllabus lists these.</p>`}
@@ -620,12 +626,14 @@ function coursesView() {
     </main>`;
   }
   const r = E.subjectGrade(E.received(course));
+  const layout = (key, label, on) => h`<button type="button" class="chip" id="parts-${key}" data-act="layout" data-layout="${key}" aria-pressed="${on ? 'true' : 'false'}">${icon(key)}${label}</button>`;
   const same = state.terms.flatMap((t) => t.subjects).find((x) => course.name && E.courseKey(x.code) === E.courseKey(course.name));
   return h`<div class="layout"><main>
       <div class="course-bar" data-flip="course-bar"><nav class="chips" aria-label="Subjects">${state.courses.map((x) => h`<button type="button" class="chip" id="ct-${x.id}" data-act="open-course" data-id="${x.id}" aria-current="${x.id === state.courseId ? 'true' : 'false'}">${x.name || 'Untitled'}</button>`)}</nav>${add}</div>
       <header class="plan-head" data-flip="course-head">
         <div class="course-name"><input id="cn-${course.id}" value="${course.name}" data-bind="courses.${c}.name" aria-label="Subject name" placeholder="Subject name">
-          ${same && same.title && h`<p>${same.title}</p>`}</div>
+          <p>${same && same.title && h`<span>${same.title}</span>`}
+            <button type="button" class="link quiet" id="remove-course" data-act="remove-course">${icon('trash')}Delete subject</button></p></div>
         <label class="next">Combine scores by <select id="avg-${course.id}" data-act-change="average" aria-describedby="avg-note">
           <option value="" ${!course.average && 'selected'}>Adding up all points</option>
           <option value="1" ${course.average && 'selected'}>Averaging percentages</option></select></label>
@@ -634,10 +642,11 @@ function coursesView() {
           : 'Scores with bigger totals count more. For example, 5/10 and 40/40 add up to 45/50, so the part is 90%.'}</p>
       </header>
       ${splitView(course, r)}
-      ${course.parts.map((p, i) => partView(p, c, i, r))}
+      <header class="list-title parts-title" data-flip="parts-title"><h2>Scores</h2>
+        <div class="chips" role="group" aria-label="Show the parts as">${layout('list', 'List', !state.columns)}${layout('columns', 'Columns', state.columns)}</div></header>
+      <div class="parts ${state.columns && 'is-columns'}">${course.parts.map((p, i) => partView(p, c, i, r))}</div>
       <div class="row-actions">
         <button type="button" class="link" id="add-part" data-act="add-part">${icon('plus')}Add part</button>
-        <button type="button" class="link quiet" id="remove-course" data-act="remove-course">Delete ${course.name || 'subject'}</button>
       </div>
       ${cutoffsView(course, c, r.current == null ? null : E.toUpGrade(r.current, course.scale))}
     </main>${courseScore(course)}</div>`;
@@ -665,7 +674,7 @@ function animate(before, moved) {
   const REST = { strokeDasharray: '0px, 999px', strokeDashoffset: '0px', flexGrow: '0' };
   each('[data-tween]', (el) => {
     // The projected marker first sets off from where the GWA is now.
-    const props = before.tween.get(el.dataset.key) || (el.dataset.key === 'mark-projected' && before.tween.get('mark-now')) || el.dataset.tween.split(' ').map((p) => [p, REST[p] || 'none']);
+    const props = before.tween.get(el.dataset.key) || (el.dataset.key === 'mark-projected' && before.tween.get('mark-now')) || el.dataset.tween.split(' ').map((p) => [p, REST[p] || (el.closest('.split-bar') ? 'scaleX(0)' : 'none')]);
     const style = getComputedStyle(el);
     const change = props.filter(([p, old]) => old !== style[p]);
     if (change.length) el.animate(change.reduce((k, [p, old]) => ({ ...k, [p]: [old, style[p]] }), {}), { duration: 600, easing: EASE });
@@ -864,6 +873,7 @@ const actions = {
   },
   'start-course': (d) => startCourse(d.name),
   'open-course': (d) => { state.courseId = d.id; },
+  layout: (d) => { state.columns = d.layout === 'columns'; },
   'add-part': () => { const p = newPart(); currentCourse().parts.push(p); return 'pn-' + p.id; },
   'remove-part': async (d) => {
     const { parts } = currentCourse();
@@ -944,6 +954,31 @@ app.addEventListener('keydown', (e) => {
   e.preventDefault();
   const stops = [form.elements.name, ...form.querySelectorAll('.suggest li:not([hidden]) button')];
   stops[(stops.indexOf(e.target) + step + stops.length) % stops.length].focus();
+});
+
+// Subject grades fill in like a spreadsheet: Enter and the arrow keys move between the number boxes.
+app.addEventListener('keydown', (e) => {
+  const el = e.target;
+  if (state.tab !== 'courses' || !el.dataset.bind || e.isComposing || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+  const boxes = (q) => [...app.querySelectorAll(q)];
+  const kind = ['.weight input', '.entry-score input', '.scale input'].find((q) => el.matches(q));
+  let next;
+  if (kind) {
+    const across = kind === '.entry-score input' ? 2 : kind === '.scale input' ? getComputedStyle(el.closest('.scale')).gridTemplateColumns.split(' ').length : 1;
+    const step = { Enter: 1, ArrowRight: 1, ArrowLeft: -1, ArrowDown: across, ArrowUp: -across }[e.key];
+    if (!step) return;
+    const [from, to, end] = [el.selectionStart, el.selectionEnd, el.value.length];
+    const inside = to - from < end && (from !== to || from !== (step < 0 ? 0 : end));
+    if (inside && /Left|Right/.test(e.key)) return; // still moving through the number itself
+    const list = boxes(kind);
+    next = list[list.indexOf(el) + step] || (kind === '.weight input' && step > 0 && boxes('.entry-score input')[0]);
+  } else if (e.key === 'Enter') {
+    next = boxes('.weight input, .entry-score input').find((x) => el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING);
+  } else return;
+  e.preventDefault();
+  if (!next) return;
+  next.focus();
+  next.select(); // typing replaces what is there
 });
 
 app.addEventListener('submit', (e) => {

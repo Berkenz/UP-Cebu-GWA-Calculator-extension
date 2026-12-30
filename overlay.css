@@ -1,17 +1,16 @@
-/* GWA window on AMIS. Same palette as planner.css. Everything is scoped by id, since AMIS's own styles load on the same page. */
+/* GWA window on AMIS: a paper transcript with a woven sash. Everything is scoped by id, since AMIS's own styles load on the same page. */
 #gwa-overlay {
-  --ink: #1b1a1f;
-  --ink-2: #63616c;
-  --line: #ececf1;
-  --sunk: #f5f5f8;
-  --card: #fff;
-  --brand: #8a1628;
-  --brand-2: #701020;
-  --brand-wash: #f8eaed;
-  --deep: #350b14;
+  --ink: #2a1a16;
+  --ink-2: #6b5f55;
+  --line: #d9ccb4;
+  --sunk: #f1e9d9;
+  --card: #fcf8ef;
+  --brand: #6b1223;
+  --brand-2: #841a2f;
   --gold: #f4bc4f;
-  --green: #08694a;
+  --green: #1c6b45;
   --red: #a3211d;
+  --serif: ui-serif, "New York", "Iowan Old Style", Cambria, Georgia, serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
   position: fixed;
   right: 24px;
@@ -30,12 +29,14 @@
 #gwa-overlay ul { list-style: none; }
 #gwa-overlay [hidden] { display: none; }
 #gwa-overlay .gwa-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#gwa-overlay .gwa-logo { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; background: var(--deep); }
+#gwa-overlay .gwa-logo { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; background: var(--brand); }
 #gwa-overlay .gwa-logo circle { fill: var(--gold); stroke: none; }
+
+#gwa-overlay .gwa-sash { position: absolute; inset: 0 auto 0 0; width: 26px; height: 100%; background: var(--brand); border: solid #e9b44c; border-width: 0 1.5px; box-shadow: 1px 0 6px rgb(42 26 22 / .28); }
 
 /* Minimizing shrinks the card into the small button, wherever that sits behind it */
 #gwa-card, #gwa-launcher { position: absolute; right: 0; bottom: 0; transition: transform .3s var(--ease), opacity .2s, visibility .3s, box-shadow .25s; }
-#gwa-card { right: var(--right, 0px); bottom: var(--bottom, 0px); display: flex; flex-direction: column; width: 344px; max-height: calc(100vh - 32px); overflow: hidden; background: var(--card); border-radius: 24px; box-shadow: 0 0 0 1px rgb(27 26 31 / .06), 0 2px 6px rgb(27 26 31 / .06), 0 24px 56px -12px rgb(27 26 31 / .32); transform-origin: calc(100% - 28px + var(--right, 0px)) calc(100% - 28px + var(--bottom, 0px)); }
+#gwa-card { right: var(--right, 0px); bottom: var(--bottom, 0px); display: flex; flex-direction: column; width: 344px; max-height: calc(100vh - 32px); padding-left: 26px; overflow: hidden; background: var(--card); border-radius: 14px; box-shadow: 0 0 0 1px rgb(27 26 31 / .06), 0 2px 6px rgb(27 26 31 / .06), 0 24px 56px -12px rgb(27 26 31 / .32); transform-origin: calc(100% - 28px + var(--right, 0px)) calc(100% - 28px + var(--bottom, 0px)); }
 #gwa-overlay #gwa-launcher { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 2px 6px rgb(27 26 31 / .16), 0 12px 28px -6px rgb(53 11 20 / .5); touch-action: none; }
 #gwa-launcher .gwa-logo { display: block; width: 56px; height: 56px; padding: 11px 11px 9px; border-radius: 50%; }
 #gwa-launcher:hover { transform: scale(1.06); }
@@ -53,11 +54,10 @@
 #gwa-overlay :is(.honor-laude, .honor-college) { --tier: #1f66b5; }
 
 /* Header */
-#gwa-header { display: flex; flex: none; align-items: center; gap: 4px; padding: 14px 12px 6px 20px; cursor: grab; user-select: none; touch-action: none; }
+#gwa-header { display: flex; flex: none; align-items: center; gap: 2px; padding: 10px 10px 0 18px; cursor: grab; user-select: none; touch-action: none; }
 #gwa-header:active { cursor: grabbing; }
-#gwa-overlay #gwa-header .gwa-logo { width: 26px; height: 26px; padding: 4px; border-radius: 8px; }
-#gwa-overlay #gwa-header span { flex: 1; padding-left: 5px; font-weight: 650; letter-spacing: -.01em; }
-#gwa-overlay .gwa-tool { display: grid; place-items: center; width: 34px; height: 34px; color: var(--ink-2); border-radius: 10px; transition: background .15s, color .15s; }
+#gwa-overlay #gwa-header span { flex: 1; font-family: var(--serif); font-weight: 650; }
+#gwa-overlay .gwa-tool { display: grid; place-items: center; width: 34px; height: 34px; color: var(--ink-2); border-radius: 8px; transition: background .15s, color .15s; }
 #gwa-overlay .gwa-tool[hidden] { display: none; }
 #gwa-overlay .gwa-tool:hover { color: var(--ink); background: var(--sunk); }
 .gwa-busy #gwa-import .gwa-icon { animation: gwa-spin .9s linear infinite; }
@@ -65,100 +65,109 @@
 #gwa-overlay.gwa-busy .gwa-main[data-do="import"] { opacity: .6; }
 
 /* Overall GWA */
-#gwa-body { min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #d3d2da transparent; }
-#gwa-overlay .gwa-total { display: flex; align-items: flex-end; justify-content: space-between; padding: 4px 20px 0; font-size: 13px; color: var(--ink-2); }
-#gwa-overlay .gwa-total strong { display: block; margin-left: -3px; font-size: 42px; font-weight: 680; line-height: 1.05; letter-spacing: -.045em; color: var(--ink); font-variant-numeric: tabular-nums; }
-#gwa-overlay .gwa-total > p { padding-bottom: 3px; text-align: right; }
-#gwa-overlay .gwa-total b { display: block; font-size: 14px; font-weight: 600; color: var(--tier); }
+#gwa-body { min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #cbbd9f transparent; }
+#gwa-overlay .gwa-total { padding: 7px 18px 0; text-align: center; }
+#gwa-overlay .gwa-total p { font-family: var(--serif); font-size: 16px; line-height: 22px; }
+#gwa-overlay .gwa-total strong { display: block; font-family: var(--serif); font-size: 66px; font-weight: 500; line-height: 66px; letter-spacing: -.045em; font-variant-numeric: tabular-nums lining-nums; }
+#gwa-overlay .gwa-total div { display: flex; align-items: center; min-height: 25px; }
+#gwa-overlay .gwa-total div::before, #gwa-overlay .gwa-total div::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+#gwa-overlay .gwa-total b { padding: 0 12px; font-family: var(--serif); font-size: 17px; font-style: italic; color: var(--tier); }
 
 /* Chart: one column per term */
-#gwa-overlay .gwa-chart { position: relative; flex: none; width: 304px; margin: 8px 20px 0; }
-#gwa-overlay .gwa-chart svg { position: relative; display: block; width: 304px; height: 64px; overflow: visible; pointer-events: none; }
-#gwa-overlay .gwa-chart line { stroke: #d3d2da; stroke-dasharray: 2 4; }
+#gwa-overlay .gwa-chart { position: relative; flex: none; width: 282px; margin: 12px 18px 0; }
+#gwa-overlay .gwa-chart svg { position: relative; display: block; width: 282px; height: 62px; overflow: visible; pointer-events: none; }
+#gwa-overlay .gwa-chart line { stroke: var(--line); }
 #gwa-overlay .gwa-chart text { font-size: 11px; font-weight: 600; fill: var(--tier); text-anchor: end; dominant-baseline: central; font-variant-numeric: tabular-nums; }
-#gwa-overlay .gwa-chart path { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; }
-#gwa-overlay .gwa-chart circle { fill: var(--card); stroke: var(--brand); stroke-width: 2.5; transition: r .25s var(--ease), fill .2s; }
-#gwa-overlay .gwa-chart circle.gwa-on { r: 6px; fill: var(--brand); stroke: var(--card); }
-#gwa-overlay .gwa-band { position: absolute; top: 0; left: 0; width: calc(274px / var(--n)); height: 64px; background: var(--brand-wash); border-radius: 10px; transform: translateX(calc(100% * var(--at, 0))); transition: transform .35s var(--ease); }
-#gwa-overlay .gwa-columns { position: absolute; inset: 0 30px 0 0; display: flex; }
-#gwa-overlay .gwa-columns button { position: relative; flex: 1; min-width: 0; border-radius: 10px; }
-#gwa-overlay .gwa-columns button:hover { background: rgb(138 22 40 / .05); }
-#gwa-overlay .gwa-columns span { position: absolute; top: 66px; left: 50%; font-size: 12px; color: var(--ink-2); transform: translateX(-50%); }
-#gwa-overlay .gwa-chart::after { content: ""; display: block; height: 20px; }
+#gwa-overlay .gwa-chart path { fill: none; stroke: var(--brand); stroke-width: 1.75; }
+#gwa-overlay .gwa-chart rect { fill: var(--card); stroke: var(--brand); stroke-width: 1.75; rotate: 45deg; transform-box: fill-box; transform-origin: center; transition: scale .25s var(--ease), fill .2s; }
+#gwa-overlay .gwa-chart rect.gwa-on { fill: var(--brand); scale: 1.45; }
+#gwa-overlay .gwa-band { position: absolute; top: 0; left: 0; width: calc(248px / var(--n)); height: 62px; background: var(--sunk); border-radius: 6px; transform: translateX(calc(100% * var(--at, 0))); transition: transform .35s var(--ease); }
+#gwa-overlay .gwa-columns { position: absolute; inset: 0 34px 0 0; display: flex; }
+#gwa-overlay .gwa-columns button { position: relative; flex: 1; min-width: 0; border-radius: 6px; }
+#gwa-overlay .gwa-columns button:hover { background: rgb(107 18 35 / .05); }
+#gwa-overlay .gwa-columns span { position: absolute; top: 63px; left: 50%; font-size: 12px; color: var(--ink-2); transform: translateX(-50%); }
+#gwa-overlay .gwa-chart::after { content: ""; display: block; height: 19px; }
 .gwa-draw path { stroke-dasharray: 1; animation: gwa-line .9s var(--ease) both; }
-.gwa-draw circle { transform-box: fill-box; transform-origin: center; animation: gwa-dot .35s var(--ease) calc(var(--i) * 60ms + .1s) both; }
+.gwa-draw rect { animation: gwa-dot .35s var(--ease) calc(var(--i) * 60ms + .1s) both; }
 
 /* Folding the chart away leaves the dropdown to choose a term */
 #gwa-overlay .gwa-folding { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s var(--ease), opacity .2s; }
 #gwa-overlay .gwa-folding > div { min-height: 0; overflow: hidden; }
 #gwa-overlay.gwa-nochart .gwa-folding { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .3s var(--ease), opacity .2s, visibility .3s; }
-#gwa-overlay .gwa-divider { display: flex; align-items: center; gap: 10px; padding: 0 20px; margin-top: 6px; }
-#gwa-overlay .gwa-divider::before, #gwa-overlay .gwa-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-#gwa-overlay #gwa-fold { display: flex; align-items: center; gap: 3px; height: 26px; padding: 0 4px 0 8px; font-size: 12.5px; color: var(--ink-2); border-radius: 8px; transition: background .15s, color .15s; }
-#gwa-overlay #gwa-fold:hover { color: var(--ink); background: var(--sunk); }
-#gwa-overlay #gwa-fold .gwa-icon { width: 16px; height: 16px; transition: transform .3s var(--ease); }
-#gwa-overlay.gwa-nochart #gwa-fold .gwa-icon { transform: rotate(180deg); }
+#gwa-overlay #gwa-fold[aria-expanded="true"] { color: var(--brand); }
 
 /* Chosen term */
-#gwa-overlay .gwa-term-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 20px 0; }
-#gwa-overlay .gwa-select { position: relative; flex: 1; min-width: 0; }
-#gwa-overlay .gwa-select select { width: 100%; height: 38px; padding: 0 34px 0 12px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); text-overflow: ellipsis; background: var(--sunk); border: 0; border-radius: 11px; appearance: none; cursor: pointer; transition: background .15s; }
-#gwa-overlay .gwa-select select:hover { background: #ededf2; }
-#gwa-overlay .gwa-select .gwa-icon { position: absolute; top: 10px; right: 10px; color: var(--ink-2); pointer-events: none; }
-#gwa-overlay #gwa-term-gwa { font-size: 22px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-#gwa-overlay #gwa-term > p { overflow: hidden; padding: 6px 20px 4px; font-size: 13px; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
-#gwa-overlay #gwa-term > .gwa-award { font-weight: 600; color: var(--tier); }
+#gwa-overlay .gwa-term-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 0 0; margin: 10px 18px 0; border-top: 2px solid var(--ink); }
+#gwa-overlay .gwa-select { position: relative; min-width: 0; }
+#gwa-overlay .gwa-select select { width: 100%; height: 28px; padding: 0 26px 0 0; font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--ink); text-overflow: ellipsis; background: none; border: 0; border-radius: 6px; appearance: none; cursor: pointer; }
+#gwa-overlay .gwa-select select:hover, #gwa-overlay .gwa-select select:hover + .gwa-icon { color: var(--brand-2); }
+/* An underline, since a ring would touch the award below. The clear outline shows in high-contrast mode. */
+#gwa-overlay .gwa-select select:focus-visible { outline-color: transparent; border-radius: 0; box-shadow: inset 0 -2px var(--brand); }
+#gwa-overlay .gwa-select .gwa-icon { position: absolute; top: 6px; right: 2px; pointer-events: none; }
+#gwa-overlay #gwa-term-gwa { font-family: var(--serif); font-size: 25px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
+#gwa-overlay #gwa-term > p { overflow: hidden; padding: 2px 0 5px; margin: 0 18px 2px; font-size: 13px; line-height: 20px; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--line); }
+#gwa-overlay #gwa-term > .gwa-award { font-family: var(--serif); font-size: 14px; font-style: italic; color: var(--tier); }
 /* As tall as the fullest term, up to eight subjects, so the window keeps its size. More than eight scroll, and a shadow at the bottom says so. */
-#gwa-overlay #gwa-term ul { height: calc(min(var(--rows), 8) * 34px); padding: 0 12px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3d2da transparent; background: linear-gradient(transparent, var(--card) 70%) bottom / 100% 36px no-repeat local, linear-gradient(transparent, rgb(27 26 31 / .13)) bottom / 100% 14px no-repeat; }
+#gwa-overlay #gwa-term ul { height: calc(min(var(--rows), 8) * 36px); padding: 0 10px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #cbbd9f transparent; background: linear-gradient(transparent, var(--card) 70%) bottom / 100% 36px no-repeat local, linear-gradient(transparent, rgb(42 26 22 / .16)) bottom / 100% 14px no-repeat; }
 /* Fixed width, so a scrollbar takes the side padding and never pushes the grades over. */
-#gwa-overlay li { display: flex; width: 320px; height: 34px; }
-#gwa-overlay li label { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0 6px 0 8px; border-radius: 9px; cursor: pointer; transition: background .15s; }
+#gwa-overlay li { display: flex; width: 298px; height: 36px; }
+#gwa-overlay li label { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0 4px 0 8px; border-radius: 6px; cursor: pointer; transition: background .15s; }
 #gwa-overlay li label:hover { background: var(--sunk); }
-#gwa-overlay li input { flex: none; width: 16px; height: 16px; accent-color: var(--brand); cursor: inherit; }
+#gwa-overlay li input { flex: none; width: 15px; height: 15px; accent-color: var(--brand); cursor: inherit; }
 #gwa-overlay li label:has(:disabled) { cursor: default; }
-#gwa-overlay .gwa-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#gwa-overlay .gwa-subject b { font-weight: 600; }
-#gwa-overlay .gwa-subject small { margin-left: 4px; }
+/* A dotted leader fills whatever a short title leaves, as on a printed transcript */
+#gwa-overlay li label::after { content: ""; flex: 1; order: 1; height: 2px; margin: 8px -4px 0; background: radial-gradient(circle, #b9aa90 .8px, transparent 1px) 0 / 5px 2px; }
+#gwa-overlay .gwa-subject { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gwa-overlay .gwa-subject b { font-family: var(--serif); font-weight: 600; }
+#gwa-overlay .gwa-subject small { margin-left: 1px; }
 #gwa-overlay .gwa-subject small, #gwa-overlay .gwa-units { font-size: 12.5px; color: var(--ink-2); }
-#gwa-overlay .gwa-grade { flex: none; align-self: center; width: 48px; height: 26px; padding: 0 8px 0 0; font-weight: 650; text-align-last: right; font-variant-numeric: tabular-nums; color: inherit; background: none; border: 0; border-radius: 8px; appearance: none; cursor: pointer; transition: background .15s; }
-#gwa-overlay .gwa-grade:hover { background: var(--brand-wash); }
-#gwa-overlay #gwa-term em { float: right; font-weight: 400; color: var(--ink-2); }
+#gwa-overlay .gwa-units { order: 2; }
+#gwa-overlay .gwa-grade { flex: none; align-self: center; width: 48px; height: 28px; padding: 0 8px 0 0; font-family: var(--serif); font-size: 15px; font-weight: 650; text-align-last: right; font-variant-numeric: tabular-nums lining-nums; color: inherit; background: none; border: 0; border-radius: 6px; appearance: none; cursor: pointer; transition: background .15s; }
+#gwa-overlay .gwa-grade:focus-visible { outline-offset: -2px; }
+#gwa-overlay .gwa-grade:hover { background: var(--sunk); }
+#gwa-overlay #gwa-term em { float: right; font: 13px/20px system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink-2); }
 #gwa-overlay .gwa-out :is(b, .gwa-grade) { font-weight: 450; color: var(--ink-2); }
-#gwa-overlay .gwa-tools { display: flex; justify-content: space-between; padding: 4px 20px 0; }
-#gwa-overlay .gwa-tools button { min-height: 28px; font-size: 13px; color: var(--ink-2); }
-#gwa-overlay .gwa-tools button:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Nothing imported yet */
-#gwa-overlay .gwa-empty { padding: 14px 20px 4px; }
-#gwa-overlay .gwa-empty h2 { font-size: 24px; font-weight: 650; line-height: 1.15; letter-spacing: -.03em; }
+#gwa-overlay .gwa-empty { padding: 16px 18px 4px; }
+#gwa-overlay .gwa-empty h2 { font-family: var(--serif); font-size: 27px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; }
 #gwa-overlay .gwa-empty p { margin: 8px 0 18px; color: var(--ink-2); }
 
 /* Footer */
-#gwa-footer { position: relative; flex: none; padding: 6px 20px 14px; }
-#gwa-overlay .gwa-main { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; font-size: 15px; font-weight: 600; color: #fff; background: var(--brand); border-radius: 14px; transition: background .15s, transform .2s var(--ease); }
+#gwa-footer { position: relative; display: flex; flex: none; flex-wrap: wrap; gap: 8px; padding: 8px 18px 14px; }
+#gwa-overlay .gwa-main { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; font-family: var(--serif); font-size: 16px; font-weight: 600; color: #fff; background: var(--brand); border-radius: 6px; transition: background .15s, transform .2s var(--ease); }
 #gwa-overlay .gwa-main:hover { background: var(--brand-2); }
 #gwa-overlay .gwa-main:active { transform: scale(.98); }
 #gwa-overlay .gwa-main .gwa-icon { transition: transform .2s var(--ease); }
 #gwa-overlay .gwa-main:hover .gwa-icon { transform: translateX(3px); }
-#gwa-body:has(.gwa-empty) + #gwa-footer .gwa-main { color: var(--ink); background: var(--sunk); }
-#gwa-overlay #gwa-msg:not(:empty) { padding-bottom: 10px; font-size: 13px; text-align: center; color: var(--green); }
-/* Messages cover the two small buttons for a moment instead of making the window taller */
-#gwa-body:not(:has(.gwa-empty)) + #gwa-footer #gwa-msg:not(:empty) { position: absolute; right: 0; bottom: 100%; left: 0; padding: 8px 20px 2px; margin-bottom: -4px; background: var(--card); }
+#gwa-overlay #gwa-more { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); anchor-name: --gwa-more; transition: background .15s; }
+#gwa-overlay #gwa-more[hidden] { display: none; }
+#gwa-overlay #gwa-more .gwa-icon { stroke-width: 3; }
+#gwa-body:has(.gwa-empty) + #gwa-footer .gwa-main { color: var(--ink); background: none; box-shadow: inset 0 0 0 1px var(--line); }
+#gwa-overlay #gwa-more:hover, #gwa-body:has(.gwa-empty) + #gwa-footer .gwa-main:hover { background: var(--sunk); }
+#gwa-overlay #gwa-menu { position: fixed; position-anchor: --gwa-more; position-area: top span-left; width: 190px; padding: 6px; margin-bottom: 6px; color: var(--ink); background: #fffdf8; border: 0; border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 16px 40px -8px rgb(42 26 22 / .35); }
+#gwa-overlay #gwa-menu button { display: block; width: 100%; padding: 9px 12px; text-align: left; border-radius: 6px; }
+#gwa-overlay #gwa-menu button:hover { color: var(--red); background: var(--sunk); }
+#gwa-msg:empty { position: absolute; }
+#gwa-overlay #gwa-msg:not(:empty) { flex: 0 0 100%; font-size: 13px; text-align: center; color: var(--green); }
 #gwa-overlay #gwa-msg.error { color: var(--red); }
+/* With grades showing, messages float over the list instead of making the window taller. Clicks pass through. */
+#gwa-body:not(:has(.gwa-empty)) + #gwa-footer #gwa-msg:not(:empty) { position: absolute; right: 18px; bottom: 100%; left: 18px; padding: 8px 12px; color: #fff; background: var(--green); border-radius: 6px; box-shadow: 0 8px 20px -6px rgb(42 26 22 / .45); pointer-events: none; }
+#gwa-body:not(:has(.gwa-empty)) + #gwa-footer #gwa-msg.error:not(:empty) { background: var(--red); }
 
 @keyframes gwa-spin { to { transform: rotate(1turn); } }
 @keyframes gwa-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes gwa-dot { from { opacity: 0; transform: scale(0); } }
 
 /* Asking first */
-#gwa-overlay #gwa-confirm { width: min(400px, calc(100vw - 32px)); height: fit-content; margin: auto; padding: 26px 28px 24px; color: var(--ink); background: var(--card); border: 0; border-radius: 22px; box-shadow: 0 32px 72px -16px rgb(53 11 20 / .45); opacity: 0; transform: translateY(10px) scale(.97); transition: opacity .16s, transform .24s var(--ease), overlay .24s allow-discrete, display .24s allow-discrete; }
+#gwa-overlay #gwa-confirm { width: min(400px, calc(100vw - 32px)); height: fit-content; margin: auto; padding: 26px 28px 24px; color: var(--ink); background: var(--card); border: 0; border-radius: 14px; box-shadow: 0 32px 72px -16px rgb(53 11 20 / .45); opacity: 0; transform: translateY(10px) scale(.97); transition: opacity .16s, transform .24s var(--ease), overlay .24s allow-discrete, display .24s allow-discrete; }
 #gwa-overlay #gwa-confirm[open] { opacity: 1; transform: none; }
 #gwa-confirm::backdrop { background: rgb(27 10 15 / .42); }
 @starting-style { #gwa-overlay #gwa-confirm[open] { opacity: 0; transform: translateY(10px) scale(.97); } }
-#gwa-overlay #gwa-confirm h2 { font-size: 20px; line-height: 1.25; font-weight: 680; letter-spacing: -.02em; color: var(--ink); }
+#gwa-overlay #gwa-confirm h2 { font-family: var(--serif); font-size: 21px; line-height: 1.25; font-weight: 600; color: var(--ink); }
 #gwa-overlay #gwa-confirm p { margin-top: 8px; font-size: 15px; color: var(--ink-2); }
 #gwa-overlay #gwa-confirm div { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-#gwa-overlay #gwa-confirm button { min-width: 96px; height: 40px; padding: 0 16px; font-size: 14px; font-weight: 600; border-radius: 10px; box-shadow: inset 0 0 0 1px #d9d9e0; }
+#gwa-overlay #gwa-confirm button { min-width: 96px; height: 40px; padding: 0 16px; font-size: 14px; font-weight: 600; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
 #gwa-overlay #gwa-confirm button:hover { background: var(--sunk); }
 #gwa-overlay #gwa-confirm #gwa-confirm-yes { color: #fff; background: var(--brand); box-shadow: none; }
 #gwa-overlay #gwa-confirm #gwa-confirm-yes:hover { background: var(--brand-2); }

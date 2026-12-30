@@ -523,6 +523,11 @@ const $ = (id) => document.getElementById('gwa-' + id);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const icon = (path) => `<svg class="gwa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 const LOGO = '<svg class="gwa-logo" viewBox="2 2 20 20" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0"/><circle cx="17.7" cy="10.4" r="2.6"/></svg>';
+// Woven like UP's sablay. Drawn from the middle out, so it stays centered at any height or zoom.
+const SASH = `<svg class="gwa-sash" aria-hidden="true"><defs><pattern id="gwa-weave" width="26" height="52" patternUnits="userSpaceOnUse" patternTransform="translate(-13 0)">
+  <path fill="none" stroke="#e9b44c" stroke-width="1.6" d="M13 3l10 23-10 23L3 26z"/><path fill="#1c6b45" d="M13 13l5.5 13L13 39 7.5 26z"/><path fill="#fcf8ef" d="M13 20.5l2.6 5.5-2.6 5.5-2.6-5.5z"/>
+  <path fill="none" stroke="#fcf8ef" stroke-width="1.3" d="M3-8l4 8-4 8M23-8l-4 8 4 8M3 44l4 8-4 8M23 44l-4 8 4 8"/><path fill="#e9b44c" d="M13-4l3 4-3 4-3-4zM13 48l3 4-3 4-3-4z"/></pattern></defs>
+  <svg x="50%" y="50%" overflow="visible"><rect x="-13" y="-1000" width="26" height="2000" fill="url(#gwa-weave)"/></svg></svg>`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 function showMsg(text, type) {
@@ -539,7 +544,7 @@ const connected = () => !!(chrome.runtime && chrome.runtime.id);
 const askToRefresh = () => showMsg('The extension was updated. Refresh this page to keep using it.', 'error');
 const remember = (setting) => { if (connected()) chrome.storage.local.set(setting); };
 
-const PLOT = { width: 274, height: 64, pad: 9 };
+const PLOT = { width: 248, height: 62, pad: 9 };
 
 /** GWA per term, best at the top, against the University (1.45) and College (1.75) Scholar cutoffs. */
 function chartHTML() {
@@ -558,10 +563,10 @@ function chartHTML() {
   const year = (t) => E.parseTerm(t.label).year;
   return `<div class="gwa-chart" style="--n:${terms.length}">
     <i class="gwa-band"></i>
-    <svg viewBox="0 0 304 ${PLOT.height}" aria-hidden="true">
-      ${E.SCHOLARS.filter((s, i) => !i || y(s.max) - y(E.SCHOLARS[0].max) >= 12).map((s) => `<line x1="0" x2="${PLOT.width}" y1="${y(s.max)}" y2="${y(s.max)}"/><text class="${s.cls}" x="304" y="${y(s.max)}">${s.max.toFixed(2)}</text>`).join('')}
+    <svg viewBox="0 0 282 ${PLOT.height}" aria-hidden="true">
+      ${E.SCHOLARS.filter((s, i) => !i || y(s.max) - y(E.SCHOLARS[0].max) >= 12).map((s) => `<line x1="0" x2="${PLOT.width}" y1="${y(s.max)}" y2="${y(s.max)}"/><text class="${s.cls}" x="282" y="${y(s.max)}">${s.max.toFixed(2)}</text>`).join('')}
       <path d="${line}" pathLength="1"/>
-      ${points.map((t) => `<circle data-term="${esc(t.label)}" cx="${x(t.i)}" cy="${y(t.gwa)}" r="4" style="--i:${t.i}"/>`).join('')}
+      ${points.map((t) => `<rect data-term="${esc(t.label)}" x="${x(t.i) - 3.25}" y="${y(t.gwa) - 3.25}" width="6.5" height="6.5" style="--i:${t.i}"/>`).join('')}
     </svg>
     <div class="gwa-columns">${terms.map((t, i) => {
       const name = esc(E.termName(t.label));
@@ -585,8 +590,7 @@ function termHTML(t) {
         <span class="gwa-units">${s.units}u</span></label>
         <select id="gwa-g-${i}" class="gwa-grade" data-grade="${i}" title="Change grade" aria-label="Grade for ${esc(s.code)}">
           ${[...new Set([...E.GRADES, s.grade || ''])].map((g) => `<option value="${g}" ${g === (s.grade || '') ? 'selected' : ''}>${g ? g.toFixed(2) : '—'}</option>`).join('')}</select></li>`;
-    }).join('')}</ul>
-    <div class="gwa-tools"><button type="button" data-do="remove">Remove this term</button><button type="button" data-do="clear">Clear all grades</button></div>`;
+    }).join('')}</ul>`;
 }
 
 /** Shows the chosen term without redrawing the chart, so the highlight can slide to it. */
@@ -605,9 +609,8 @@ function showTerm() {
 function setChart(open) {
   $('overlay').classList.toggle('gwa-nochart', !open);
   const b = $('fold');
-  if (!b) return;
   b.setAttribute('aria-expanded', String(open));
-  b.firstElementChild.textContent = open ? 'Hide chart' : 'Show chart';
+  b.title = open ? 'Hide chart' : 'Show chart';
 }
 
 function render() {
@@ -617,7 +620,7 @@ function render() {
   const gwa = total.units ? total.points / total.units : null;
   const honor = E.latinHonors(gwa || 0);
   const chart = terms.map((t) => t.label + t.gwa).join();
-  $('import').hidden = !terms.length;
+  $('import').hidden = $('fold').hidden = $('more').hidden = !terms.length;
   if (!terms.length) {
     body.dataset.chart = '';
     body.innerHTML = `<div class="gwa-empty"><h2>See where you stand</h2>
@@ -634,14 +637,12 @@ function render() {
   if (drawn !== chart) {
     body.dataset.chart = chart;
     body.innerHTML = `<div class="gwa-total ${drawn ? '' : 'gwa-first'}">
-        <div><p>Overall GWA</p><strong>${gwa ? gwa.toFixed(4) : '—'}</strong></div>
-        <p>${honor ? `On track for<b class="${honor.cls}">${honor.title}</b>` : ''}${total.units} units</p></div>
+        <p>Overall GWA</p><strong>${gwa ? gwa.toFixed(4) : '—'}</strong>
+        <div>${honor ? `<b class="${honor.cls}" title="On track for ${honor.title}">${honor.title}</b>` : ''}</div></div>
       <div class="gwa-folding"><div>${chartHTML()}</div></div>
-      <div class="gwa-divider"><button type="button" id="gwa-fold" data-do="chart"><span></span>${icon('M6 15l6-6 6 6')}</button></div>
       <div class="gwa-term-top"><span class="gwa-select"><select id="gwa-pick" aria-label="Semester">${terms.map((t) => `<option value="${esc(t.label)}">${esc(E.termName(t.label))}</option>`).join('')}</select>${icon('M7 10l5 5 5-5')}</span>
         <strong id="gwa-term-gwa"></strong></div>
       <section id="gwa-term" aria-live="polite"></section>`;
-    setChart(!$('overlay').classList.contains('gwa-nochart'));
     if (!drawn && !calm.matches) body.querySelector('.gwa-chart').classList.add('gwa-draw');
   }
   showTerm();
@@ -779,23 +780,29 @@ function createOverlay(minimized, noChart) {
   const overlay = document.createElement('div');
   overlay.id = 'gwa-overlay';
   overlay.classList.toggle('gwa-min', !!minimized);
-  overlay.classList.toggle('gwa-nochart', !!noChart);
   overlay.innerHTML = `
     <div id="gwa-card" role="region" aria-label="GWA Calculator">
-      <div id="gwa-header">${LOGO}<span>GWA Calculator</span>
+      ${SASH}
+      <div id="gwa-header"><span>GWA Calculator</span>
+        <button type="button" id="gwa-fold" class="gwa-tool" data-do="chart" aria-label="Chart" hidden>${icon('M4 4v16h16M8 14l4-4 3 3 5-6')}</button>
         <button type="button" id="gwa-import" class="gwa-tool" data-do="import" title="Update grades from AMIS" aria-label="Update grades from AMIS" hidden>${icon('M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6')}</button>
         <button type="button" id="gwa-minimize" class="gwa-tool" data-do="minimize" title="Minimize" aria-label="Minimize">${icon('M6 12h12')}</button>
       </div>
       <div id="gwa-body"></div>
       <div id="gwa-footer"><div id="gwa-msg" role="status"></div>
-        <button type="button" id="gwa-planner" class="gwa-main" data-do="planner">Open planner ${icon('M5 12h14M13 6l6 6-6 6')}</button></div>
+        <button type="button" id="gwa-planner" class="gwa-main" data-do="planner">Open planner ${icon('M5 12h14M13 6l6 6-6 6')}</button>
+        <button type="button" id="gwa-more" popovertarget="gwa-menu" title="More" aria-label="More" hidden>${icon('M5 12h.01M12 12h.01M19 12h.01')}</button></div>
     </div>
+    <div id="gwa-menu" popover>
+      <button type="button" data-do="remove" popovertarget="gwa-menu" popovertargetaction="hide">Remove this term</button>
+      <button type="button" data-do="clear" popovertarget="gwa-menu" popovertargetaction="hide">Clear all grades</button></div>
     <button type="button" id="gwa-launcher" data-do="open" title="Open GWA Calculator" aria-label="Open GWA Calculator">${LOGO}</button>
     <dialog id="gwa-confirm" closedby="any" aria-labelledby="gwa-confirm-title" aria-describedby="gwa-confirm-text"><form method="dialog">
       <h2 id="gwa-confirm-title"></h2>
       <p id="gwa-confirm-text"></p>
       <div><button value="" autofocus>Cancel</button><button id="gwa-confirm-yes" value="yes"></button></div></form></dialog>`;
   document.body.appendChild(overlay);
+  setChart(!noChart);
   makeDraggable($('header'));
   makeDraggable($('launcher'));
   overlay.addEventListener('click', (e) => {

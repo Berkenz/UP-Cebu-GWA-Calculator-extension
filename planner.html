@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="planner.css">
 </head>
 <body>
+  <!-- The same sash as SASH in content.js -->
+  <svg id="sash" aria-hidden="true"><defs><pattern id="weave" width="26" height="52" patternUnits="userSpaceOnUse" patternTransform="translate(-13 0)">
+    <path fill="none" stroke="#e9b44c" stroke-width="1.6" d="M13 3l10 23-10 23L3 26z"/><path fill="#1c6b45" d="M13 13l5.5 13L13 39 7.5 26z"/><path fill="#fcf8ef" d="M13 20.5l2.6 5.5-2.6 5.5-2.6-5.5z"/>
+    <path fill="none" stroke="#fcf8ef" stroke-width="1.3" d="M3-8l4 8-4 8M23-8l-4 8 4 8M3 44l4 8-4 8M23 44l-4 8 4 8"/><path fill="#e9b44c" d="M13-4l3 4-3 4-3-4zM13 48l3 4-3 4-3-4z"/></pattern></defs>
+    <svg x="50%" y="50%" overflow="visible"><rect x="-13" y="-1000" width="26" height="2000" fill="url(#weave)"/></svg></svg>
   <div id="app"></div>
   <dialog id="confirm" closedby="any" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <form method="dialog">
